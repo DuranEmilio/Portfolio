@@ -1,1 +1,51 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+
+/* ponytail: latin subset only. Bun inlines every font referenced from CSS as base64,
+   so importing all of @fontsource-variable/onest (7 subsets) adds ~190 KB of CSS.
+   Add another @font-face here if the site ever needs non-latin text. */
+@font-face {
+  font-family: "Onest Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/onest/files/onest-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+
+@theme {
+  --font-sans: "Onest Variable", sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Header pill: fades in its background/shadow over the first 100px of scroll */
+header nav {
+  @apply dark:bg-gray-800/90 bg-white/50;
+  animation: nav-shadown 1s linear both;
+  animation-timeline: scroll();
+  animation-range: 0 100px;
+}
+
+@keyframes nav-shadown {
+  0% {
+    background-color: rgba(255, 255, 255, 0);
+  }
+  to {
+    backdrop-filter: blur(8px);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 10px 15px -3px rgba(0, 0, 0, 0.1),
+      0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  }
+}

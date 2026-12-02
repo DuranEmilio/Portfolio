@@ -1,5 +1,4 @@
----
-import ExperienceItem from "./ExperienceItem.astro";
+import ExperienceItem from "./ExperienceItem";
 
 const EXPERIENCE = [
   {
@@ -23,8 +22,13 @@ const EXPERIENCE = [
     link: "https://xilion.io",
   },
 ];
----
 
-<ol class="relative border-s border-gray-200 ml-3">
-  {EXPERIENCE.map((item) => <ExperienceItem {...item} />)}
-</ol>
+export default function Experience() {
+  return (
+    <ol className="relative border-s border-gray-200 ml-3">
+      {EXPERIENCE.map((item) => (
+        <ExperienceItem key={item.title} {...item} />
+      ))}
+    </ol>
+  );
+}
