@@ -1,144 +1,139 @@
-import xilionPage from "../assets/projects/xilion-page.webp";
-import yimiPdv from "../assets/projects/Yimi-pdv.png";
-import AstroIcon from "../icons/AstroIcon";
-import Firebase from "../icons/Firebase";
-import GitHub from "../icons/GitHub";
+import { type Content, home } from "../content";
 import Link from "../icons/Link";
-import Markdown from "../icons/Markdown";
-import NextJS from "../icons/NextJS";
-import PostgreSQL from "../icons/PostgreSQL";
-import ReactIcon from "../icons/ReactIcon";
-import Tailwind from "../icons/Tailwind";
-import Wordpress from "../icons/Wordpress";
+import Diagram from "./Diagram";
+import Pill from "./Pill";
+import Tags from "./Tags";
 
-const TAGS = {
-  NextJS: {
-    name: "Next.js",
-    class: "bg-black text-white",
-    icon: NextJS,
-  },
-  Tailwind: {
-    name: "Tailwind CSS",
-    class: "bg-[#003159] text-white",
-    icon: Tailwind,
-  },
-  Astro: {
-    name: "Astro",
-    class: "bg-white/20 text-white",
-    icon: AstroIcon,
-  },
-  Markdown: {
-    name: "Markdown",
-    class: "bg-black text-white",
-    icon: Markdown,
-  },
-  Wordpress: {
-    name: "WordPress",
-    class: "bg-white/80 text-black",
-    icon: Wordpress,
-  },
-  React: {
-    name: "React",
-    class: "bg-[#3b3b3b] text-white",
-    icon: ReactIcon,
-  },
-  Firebase: {
-    name: "Firebase",
-    class: "bg-yellow-500/50 text-white",
-    icon: Firebase,
-  },
-  PostgreSQL: {
-    name: "PostgreSQL",
-    class: "bg-[#20425d] text-white",
-    icon: PostgreSQL,
-  },
-};
+const LABEL = "font-mono text-xs tracking-widest text-ink/60 uppercase";
 
-const PROJECTS = [
-  {
-    title: "Yimi PDV (coworking) - Punto de venta",
-    description:
-      "Aplicación web de punto de venta (POS) desarrollada con Next.js, React, PostgreSQL, Firebase y Tailwind. Permite gestionar tu negocio de manera eficiente",
-    image: yimiPdv,
-    link: "https://web.yimiglobal.com",
-    github: "https://github.com/XilionDev/Yimi-web-pos",
-    tags: [TAGS.React, TAGS.NextJS, TAGS.Tailwind],
-  },
-  {
-    title: "Xilion - kioscos de autoservicio",
-    description:
-      "Pagina infomativa de la empresa Xilion, dedicada a la venta de kioscos de autoservicio para restaurantes y comercios. Desarrollada con Astro y manejo de contenido con Markdown.",
-    image: xilionPage,
-    link: "https://xilion.io",
-    github: "https://github.com/XilionDev/xilion-page",
-    tags: [TAGS.Astro, TAGS.Markdown, TAGS.Wordpress],
-  },
-];
-
-const BUTTON =
-  "inline-flex bg-gray-100 text-gray-800 border-gray-300 items-center justify-center gap-2 px-3 py-2 space-x-2 text-base transition dark:text-white dark:bg-gray-800 border dark:border-gray-600 focus-visible:ring-yellow-500/80 text-md hover:bg-gray-800 hover:border-gray-900 group max-w-fit rounded-xl hover:text-white focus:outline-none focus-visible:outline-none focus-visible:ring focus-visible:ring-offset-2 active:bg-black";
-
-export default function Projects() {
+/**
+ * Projects with a case study get a wide card with their diagram and numbers;
+ * the rest share a compact grid below.
+ */
+export default function Projects({ c }: { c: Content }) {
   return (
-    <div className="flex flex-col gap-y-16">
-      {PROJECTS.map(({ title, description, image, link, github, tags }) => (
-        <article
-          key={title}
-          className="flex flex-col space-x-0 space-y-8 group md:flex-row md:space-x-8 md:space-y-0"
-        >
-          <div className="w-full md:w-1/2">
-            <div className="relative flex flex-col items-center col-span-6 row-span-5 gap-8 transition duration-500 ease-in-out transform shadow-xl overflow-clip rounded-xl sm:rounded-xl md:group-hover:-translate-y-1 md:group-hover:shadow-2xl lg:border lg:border-gray-800 lg:hover:border-gray-700 lg:hover:bg-gray-800/50">
-              <img
-                className="object-cover object-top w-full h-56 transition duration-500 sm:h-full md:scale-110 md:group-hover:scale-105"
-                src={image}
-                alt={`proyecto ${title}`}
-              />
-            </div>
-          </div>
-          <div className="flex-1 max-w-[400px]">
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 text-pretty">
-              {title}
-            </h2>
-            <div className="flex flex-wrap mt-2">
-              <ul className="flex gap-2 flex-row mb-2 flex-wrap">
-                {tags.map((tag) => (
-                  <li key={tag.name}>
-                    <span
-                      className={`${tag.class} flex gap-x-2 rounded-full text-xs items-center py-1 px-2`}
+    <>
+      <div className="grid gap-16 md:gap-20">
+        {c.projects.map(
+          ({ slug, title, kind, description, tags, caseStudy }) => {
+            if (!caseStudy) return null;
+            const href = `${home(c.lang)}projects/${slug}/`;
+            return (
+              <article
+                key={slug}
+                className="reveal grid gap-6 border-t border-ink/10 pt-8 md:grid-cols-2 md:items-center md:gap-12"
+              >
+                <div className="min-w-0 rounded-xl border border-ink/10 bg-ink/5 p-5 md:p-8">
+                  <Diagram diagram={caseStudy.diagram} compact />
+                  <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-ink/10 pt-5 lg:grid-cols-4">
+                    {caseStudy.stats.map(({ value, label }) => (
+                      <div
+                        key={label}
+                        className="flex flex-col-reverse justify-end gap-1"
+                      >
+                        <dt className="font-mono text-[10px] tracking-wider wrap-anywhere text-ink/60 uppercase">
+                          {label}
+                        </dt>
+                        <dd className="text-2xl font-semibold tracking-tight">
+                          {value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                <div>
+                  <p className={LABEL}>{kind}</p>
+                  <h3 className="mt-2 mb-4 text-2xl font-semibold tracking-tight md:text-4xl">
+                    <a
+                      href={href}
+                      className="transition-colors hover:text-accent"
                     >
-                      <tag.icon className="size-4" />
-                      {tag.name}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-gray-700 dark:text-gray-400">
-                {description}
-              </p>
-              <footer className="flex items-end justify-start mt-4 gap-x-4">
-                <a
-                  href={link}
-                  className={BUTTON}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <Link className="size-4" />
-                  Preview
-                </a>
-                <a
-                  href={github}
-                  className={BUTTON}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <GitHub className="size-4" />
-                  Github
-                </a>
-              </footer>
-            </div>
-          </div>
-        </article>
-      ))}
-    </div>
+                      {title}
+                    </a>
+                  </h3>
+                  <Tags tags={tags} />
+                  <p className="mt-4 text-pretty text-ink/70">{description}</p>
+                  <footer className="mt-6 flex flex-wrap items-center gap-3">
+                    <Pill href={href} primary>
+                      {c.ui.readCase} →
+                    </Pill>
+                    <span className={LABEL}>{c.ui.privateRepo}</span>
+                  </footer>
+                </div>
+              </article>
+            );
+          },
+        )}
+      </div>
+
+      <h3
+        className={`${LABEL} mt-20 mb-8 border-t border-ink/10 pt-8 md:mt-28`}
+      >
+        {c.ui.moreProjects}
+      </h3>
+      <div className="grid gap-12 md:grid-cols-3 md:gap-8">
+        {c.projects.map(
+          ({
+            slug,
+            title,
+            kind,
+            description,
+            tags,
+            image,
+            facts,
+            link,
+            caseStudy,
+          }) =>
+            !caseStudy && (
+              <article key={slug} className="reveal group flex flex-col">
+                {image ? (
+                  <a
+                    href={link}
+                    target="_blank"
+                    rel="noopener"
+                    className="block overflow-hidden rounded-xl border border-ink/10 bg-ink/5"
+                  >
+                    <img
+                      className="aspect-video w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                      src={image.src}
+                      width={image.width}
+                      height={image.height}
+                      alt={`${title}: ${kind}`}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
+                ) : (
+                  <ol className="flex aspect-video min-w-0 flex-col justify-center gap-3 rounded-xl border border-ink/10 bg-ink/5 p-5 font-mono text-xs lg:text-sm">
+                    {facts?.map((fact, i) => (
+                      <li key={fact} className="flex gap-3">
+                        <span className="text-accent">0{i + 1}</span>
+                        {fact}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <p className={`${LABEL} mt-5`}>{kind}</p>
+                <h4 className="mt-2 mb-3 text-xl font-semibold tracking-tight md:text-2xl">
+                  {title}
+                </h4>
+                <Tags tags={tags} />
+                <p className="mt-3 text-sm text-pretty text-ink/70">
+                  {description}
+                </p>
+                <footer className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+                  {link && (
+                    <Pill href={link}>
+                      <Link className="size-4" />
+                      {c.ui.liveSite}
+                    </Pill>
+                  )}
+                  <span className={LABEL}>{c.ui.privateRepo}</span>
+                </footer>
+              </article>
+            ),
+        )}
+      </div>
+    </>
   );
 }

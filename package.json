@@ -1,14 +1,22 @@
 {
   "name": "portfolio",
-  "type": "module",
-  "version": "0.0.1",
+  "version": "1.0.0",
+  "description": "Personal portfolio of Emilio Duran: a static site generated with Bun, React and Tailwind CSS",
+  "author": "Emilio Duran",
+  "license": "MIT",
+  "repository": "github:DuranEmilio/Portfolio",
   "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
   "scripts": {
-    "dev": "bun src/index.html",
-    "build": "bun run build.ts",
-    "typecheck": "bun check"
+    "dev": "bun dev.ts",
+    "build": "bun build.tsx",
+    "export": "bun export.ts",
+    "typecheck": "bun check",
+    "format": "bun fmt"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/onest": "^5.2.9",
     "bun-plugin-tailwind": "^0.1.2",
     "react": "^19",
