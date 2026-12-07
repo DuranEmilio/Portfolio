@@ -1,10 +1,23 @@
 import { type Content, home } from "../content";
+import GitHub from "../icons/GitHub";
 import Link from "../icons/Link";
 import Diagram from "./Diagram";
 import Pill from "./Pill";
 import Tags from "./Tags";
 
 const LABEL = "font-mono text-xs tracking-widest text-ink/60 uppercase";
+
+/** A link to the code when it is public; otherwise, the reason there is none. */
+function Source({ c, repo }: { c: Content; repo?: string }) {
+  return repo ? (
+    <Pill href={repo}>
+      <GitHub className="size-4" />
+      {c.ui.source}
+    </Pill>
+  ) : (
+    <span className={LABEL}>{c.ui.privateRepo}</span>
+  );
+}
 
 /**
  * Projects with a case study get a wide card with their diagram and numbers;
@@ -15,7 +28,7 @@ export default function Projects({ c }: { c: Content }) {
     <>
       <div className="grid gap-16 md:gap-20">
         {c.projects.map(
-          ({ slug, title, kind, description, tags, caseStudy }) => {
+          ({ slug, title, kind, description, tags, repo, caseStudy }) => {
             if (!caseStudy) return null;
             const href = `${home(c.lang)}projects/${slug}/`;
             return (
@@ -57,7 +70,7 @@ export default function Projects({ c }: { c: Content }) {
                     <Pill href={href} primary>
                       {c.ui.readCase} →
                     </Pill>
-                    <span className={LABEL}>{c.ui.privateRepo}</span>
+                    <Source c={c} repo={repo} />
                   </footer>
                 </div>
               </article>
@@ -79,6 +92,7 @@ export default function Projects({ c }: { c: Content }) {
             kind,
             description,
             tags,
+            repo,
             image,
             facts,
             link,
@@ -128,7 +142,7 @@ export default function Projects({ c }: { c: Content }) {
                       {c.ui.liveSite}
                     </Pill>
                   )}
-                  <span className={LABEL}>{c.ui.privateRepo}</span>
+                  <Source c={c} repo={repo} />
                 </footer>
               </article>
             ),

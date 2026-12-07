@@ -184,8 +184,8 @@ ${en.about.paragraphs.join("\n\n")}
 
 ${en.projects
   .map(
-    ({ slug, title, kind, description, caseStudy, link }) =>
-      `- [${title}](${caseStudy ? `${origin}/projects/${slug}/` : (link ?? `${origin}/#projects`)}): ${kind}. ${description}`,
+    ({ slug, title, kind, description, caseStudy, link, repo }) =>
+      `- [${title}](${caseStudy ? `${origin}/projects/${slug}/` : (link ?? `${origin}/#projects`)}): ${kind}. ${description}${repo ? ` Source: ${repo}` : ""}`,
   )
   .join("\n")}
 
@@ -241,11 +241,11 @@ await Bun.write(
         name: label,
         keywords: items,
       })),
-      projects: en.projects.map(({ title, description, tags, link }) => ({
+      projects: en.projects.map(({ title, description, tags, link, repo }) => ({
         name: title,
         description,
         keywords: tags,
-        url: link,
+        url: link ?? repo,
       })),
     },
     null,

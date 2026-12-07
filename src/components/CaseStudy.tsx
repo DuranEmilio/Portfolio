@@ -6,8 +6,10 @@ import {
   type Project,
   site,
 } from "../content";
+import GitHub from "../icons/GitHub";
 import Diagram from "./Diagram";
 import Layout from "./Layout";
+import Pill from "./Pill";
 import Tags from "./Tags";
 
 function Block({
@@ -72,6 +74,14 @@ export default function CaseStudy({
               {study.lead}
             </p>
             <Tags tags={project.tags} />
+            {project.repo && (
+              <div className="mt-8 flex">
+                <Pill href={project.repo} primary>
+                  <GitHub className="size-4" />
+                  {project.repo.replace("https://", "")}
+                </Pill>
+              </div>
+            )}
           </div>
           <dl
             className="rise mt-12 flex flex-wrap gap-x-14 gap-y-6 border-t border-ink/10 pt-6"

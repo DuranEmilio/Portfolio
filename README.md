@@ -2,8 +2,9 @@
 
 ![Emilio Duran, full-stack developer](public/og.png)
 
-My personal site: who I am, where I've worked and what I've built, with case studies for the
-projects whose code is private. English by default, Spanish under `/es/`.
+My personal site: who I am, where I've worked and what I've built, with case studies of an
+open-source library and of the projects whose code is private. English by default, Spanish
+under `/es/`.
 
 It is a static site. [Bun](https://bun.sh) bundles the CSS and renders every page to HTML at
 build time, using React only as a template language. The browser gets HTML, one stylesheet and

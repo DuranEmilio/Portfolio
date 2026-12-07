@@ -100,6 +100,96 @@ export const es: Content = {
   ],
   projects: [
     {
+      slug: "skip-locked",
+      title: "skip-locked",
+      kind: "Librería de código abierto",
+      description:
+        "Una cola de trabajos para Bun que vive en la base de datos PostgreSQL de la aplicación, sin Redis y sin dependencias. Un trabajo se encola en la misma transacción que los datos a los que pertenece, y las pruebas matan procesos worker a mitad de un trabajo para comprobar que ninguno se pierde.",
+      tags: ["Bun", "TypeScript", "PostgreSQL", "GitHub Actions"],
+      repo: "https://github.com/DuranEmilio/skip-locked",
+      caseStudy: {
+        lead: "Una cola de trabajos para Bun que vive en tu base de datos PostgreSQL: sin Redis, sin dependencias y con pruebas que matan workers a mitad de un trabajo para comprobar que ninguno se pierde.",
+        meta: [
+          { label: "Rol", value: "Diseño e implementación" },
+          { label: "Periodo", value: "Dic 2026" },
+          { label: "Estado", value: "Código abierto, v0.1" },
+        ],
+        context: [
+          "Con una cola en Redis, guardar una fila y encolar su trabajo son dos escrituras en dos sistemas. Una puede salir bien y la otra fallar: un correo de bienvenida para un usuario cuya transacción se revirtió, o un usuario que nunca lo recibe.",
+          "skip-locked guarda los trabajos en la misma base de datos PostgreSQL que los datos, así que ambos se escriben en una sola transacción. Usa el cliente de PostgreSQL que viene con Bun, por lo que la librería no tiene dependencias y es lo bastante pequeña para leerse: un archivo de unas 400 líneas.",
+        ],
+        built: [
+          "La librería: encolado transaccional, reintentos con espera, trabajos programados, recuperación tras caídas y apagado ordenado.",
+          "Pruebas que corren contra un PostgreSQL real, entre ellas dos que matan un proceso worker con SIGKILL a mitad de un trabajo.",
+          "Una prueba de caos: se encolan 6,000 trabajos, uno de cada diez en una transacción que se revierte, mientras cuatro procesos worker los ejecutan y uno es matado y reemplazado cada 150 a 400 ms.",
+          "Una revisión de las propias pruebas: un script rompe la librería de 15 maneras, una a la vez, y espera que alguna prueba falle en cada una.",
+          "Un benchmark contra BullMQ sobre Redis, con su método y sus límites por escrito.",
+        ],
+        diagram: {
+          kind: "flow",
+          caption:
+            "La vida de un trabajo, de la transacción de quien lo encola a una fila borrada.",
+          steps: [
+            {
+              label: "enqueue()",
+              note: "Inserta el trabajo dentro de la transacción de quien llama",
+            },
+            {
+              label: "COMMIT",
+              note: "El trabajo se vuelve visible. Tras un rollback nunca existió",
+            },
+            {
+              label: "NOTIFY",
+              note: "PostgreSQL despierta a los workers al hacer commit, así que un trabajo nuevo no espera al siguiente sondeo",
+            },
+            {
+              label: "Reserva",
+              note: "Un solo worker lo toma con FOR UPDATE SKIP LOCKED y escribe un lease en la fila",
+            },
+            {
+              label: "Handler",
+              note: "Corre mientras el lease se renueva. Si el worker muere, el lease vence y el trabajo vuelve a la cola",
+            },
+            {
+              label: "Borrado",
+              note: "La consulta que toma los siguientes trabajos también borra los terminados",
+            },
+          ],
+        },
+        decisions: [
+          {
+            title: "Leases, no transacciones abiertas",
+            body: "Una reserva es una fecha en la fila, no un bloqueo sostenido por una transacción abierta. Las transacciones son cortas, un trabajo en ejecución no ocupa ninguna conexión y un worker muerto no necesita detección: su lease deja de renovarse y vence.",
+          },
+          {
+            title: "Un worker que llega tarde no cambia nada",
+            body: "Cada reserva incrementa el contador de intentos del trabajo, y cada escritura de un worker lo comprueba. Un worker que perdió su lease y termina tarde encuentra que su reserva ya no existe, y su resultado se descarta.",
+          },
+          {
+            title: "Una consulta por vuelta",
+            body: "El ciclo de un worker envía una sola consulta que borra los trabajos que terminó y toma los siguientes. Un worker libre actúa de inmediato, y uno ocupado paga un viaje a la base de datos y un commit por muchos trabajos.",
+          },
+          {
+            title: "Decir lo que no garantiza",
+            body: "La entrega es al menos una vez: un trabajo puede correr dos veces si un worker muere después de hacer el trabajo y antes de registrarlo. El README lo dice, junto con todo lo demás que la librería no hace, con la misma claridad que lo que sí hace.",
+          },
+        ],
+        stats: [
+          { value: "0", label: "Dependencias" },
+          { value: "0", label: "Trabajos perdidos en la prueba de caos" },
+          { value: "15/15", label: "Fallos sembrados detectados" },
+          { value: "~14k", label: "Trabajos por segundo" },
+        ],
+        statsNote:
+          "Medido en diciembre de 2026 en una sola laptop, con todo en Docker. La prueba de caos mata unos 45 workers por corrida. BullMQ sobre Redis ejecuta trabajos cerca del doble de rápido con su configuración por defecto, y al mismo ritmo cuando ambos escriben cada trabajo a disco primero.",
+        learnings: [
+          "El benchmark cambió el diseño. La primera corrida midió 5,810 trabajos por segundo y mostró que el worker gastaba una consulta por cada trabajo terminado. Con ese borrado unido a la reserva, la misma fase midió cerca de 14,000.",
+          "Una prueba no demuestra nada hasta que se le ha visto fallar. Un fallo sembrado, quitar la espera entre reintentos, pasó toda la suite al principio: la prueba comprobaba que el trabajo se reintentaba, no cuándo. Ahora mide la espera.",
+          "Comparar configuraciones por defecto es comparar dos promesas distintas. Redis responde antes de que el trabajo esté en disco y PostgreSQL después, así que el benchmark empareja las configuraciones según lo que pueden perder en una caída.",
+        ],
+      },
+    },
+    {
       slug: "yimi-api",
       title: "Yimi API",
       kind: "Backend en monorepo",

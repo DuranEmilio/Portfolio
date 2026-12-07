@@ -35,13 +35,14 @@ export type CaseStudy = {
 
 // A project with a case study shows its diagram and numbers; the others show a screenshot
 // (image + link to the live site) or a panel of facts.
-// Every repo here is private, so cards never link to source code.
+// Only a project with `repo` links to its source code: the others are private.
 export type Project = {
   slug: string;
   title: string;
   kind: string;
   description: string;
   tags: string[];
+  repo?: string;
   image?: { src: string; width: number; height: number };
   facts?: string[];
   link?: string;

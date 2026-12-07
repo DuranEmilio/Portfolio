@@ -98,11 +98,18 @@ export default function Cv({ c, pdf }: { c: Content; pdf?: string }) {
         <Row title={c.nav.projects}>
           {c.projects
             .slice(0, 4)
-            .map(({ slug, title, kind, description, caseStudy }) => (
+            .map(({ slug, title, kind, description, repo, caseStudy }) => (
               <div key={slug} className="break-inside-avoid">
-                <p>
-                  <span className="font-medium">{title}</span>{" "}
-                  <span className="text-ink/70">— {kind}</span>
+                <p className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span>
+                    <span className="font-medium">{title}</span>{" "}
+                    <span className="text-ink/70">— {kind}</span>
+                  </span>
+                  {repo && (
+                    <a href={repo} className={SIDE}>
+                      {repo.replace("https://", "")}
+                    </a>
+                  )}
                 </p>
                 <p className="mt-1 text-pretty text-ink/80">
                   {caseStudy?.lead ?? description}

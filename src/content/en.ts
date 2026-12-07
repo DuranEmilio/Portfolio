@@ -97,6 +97,96 @@ export const en: Content = {
   ],
   projects: [
     {
+      slug: "skip-locked",
+      title: "skip-locked",
+      kind: "Open-source library",
+      description:
+        "A job queue for Bun that lives in the application's PostgreSQL database, with no Redis and no dependencies. A job is enqueued in the same transaction as the data it belongs to, and the tests kill worker processes in the middle of a job to prove that none is lost.",
+      tags: ["Bun", "TypeScript", "PostgreSQL", "GitHub Actions"],
+      repo: "https://github.com/DuranEmilio/skip-locked",
+      caseStudy: {
+        lead: "A job queue for Bun that lives in your PostgreSQL database: no Redis, no dependencies, and tests that kill workers in the middle of a job to prove that none is lost.",
+        meta: [
+          { label: "Role", value: "Design and implementation" },
+          { label: "Period", value: "Dec 2026" },
+          { label: "Status", value: "Open source, v0.1" },
+        ],
+        context: [
+          "With a queue in Redis, saving a row and enqueueing its job are two writes to two systems. One can succeed and the other fail: a welcome email for a user that was rolled back, or a user that never gets one.",
+          "skip-locked keeps the jobs in the same PostgreSQL database as the data, so both are written in one transaction. It uses the PostgreSQL client built into Bun, which leaves the library with no dependencies and small enough to read: one file of about 400 lines.",
+        ],
+        built: [
+          "The library: transactional enqueue, retries with backoff, delayed jobs, crash recovery and graceful shutdown.",
+          "Tests that run against a real PostgreSQL, including two that kill a worker process with SIGKILL in the middle of a job.",
+          "A chaos test: 6,000 jobs are enqueued, one in ten in a transaction that rolls back, while four worker processes run them and one is killed and replaced every 150 to 400 ms.",
+          "A check of the tests themselves: a script breaks the library in 15 ways, one at a time, and expects a test to fail each time.",
+          "A benchmark against BullMQ on Redis, with its method and its limits written down.",
+        ],
+        diagram: {
+          kind: "flow",
+          caption:
+            "The life of a job, from the caller's transaction to a deleted row.",
+          steps: [
+            {
+              label: "enqueue()",
+              note: "Inserts the job inside the caller's transaction",
+            },
+            {
+              label: "COMMIT",
+              note: "The job becomes visible. After a rollback it never existed",
+            },
+            {
+              label: "NOTIFY",
+              note: "PostgreSQL wakes the workers at commit, so a new job does not wait for a poll",
+            },
+            {
+              label: "Claim",
+              note: "One worker takes it with FOR UPDATE SKIP LOCKED and writes a lease on the row",
+            },
+            {
+              label: "Handler",
+              note: "Runs while the lease is renewed. If the worker dies, the lease expires and the job goes back to the queue",
+            },
+            {
+              label: "Delete",
+              note: "The statement that claims the next jobs also deletes the finished ones",
+            },
+          ],
+        },
+        decisions: [
+          {
+            title: "Leases, not open transactions",
+            body: "A reservation is a timestamp in the row, not a lock held by an open transaction. Transactions stay short, a running job uses no connection, and a dead worker needs no detection: its lease is not renewed and expires.",
+          },
+          {
+            title: "Late workers change nothing",
+            body: "Every claim raises the job's attempt counter, and every write a worker makes checks it. A worker that lost its lease and finishes late finds that its reservation is gone, and its result is discarded.",
+          },
+          {
+            title: "One statement per turn",
+            body: "A worker's loop sends a single statement that deletes the jobs it finished and claims the next ones. An idle worker acts at once, and a busy one pays one round trip and one commit for many jobs.",
+          },
+          {
+            title: "Say what it does not guarantee",
+            body: "Delivery is at-least-once: a job can run twice when a worker dies after doing the work and before recording it. The README states that, and everything else the library does not do, as plainly as what it does.",
+          },
+        ],
+        stats: [
+          { value: "0", label: "Dependencies" },
+          { value: "0", label: "Jobs lost in the chaos test" },
+          { value: "15/15", label: "Planted bugs caught" },
+          { value: "~14k", label: "Jobs per second" },
+        ],
+        statsNote:
+          "Measured in December 2026 on one laptop, with everything in Docker. The chaos test kills about 45 workers per run. BullMQ on Redis runs jobs about twice as fast with its defaults, and at the same rate when both write every job to disk first.",
+        learnings: [
+          "The benchmark changed the design. The first run measured 5,810 jobs per second and showed the worker spending a query on every finished job. With that delete merged into the claim, the same phase measured about 14,000.",
+          "A test proves nothing until it has been seen to fail. One planted bug, removing the wait between retries, passed the whole suite at first: the test checked that the job was retried, not when. It now measures the wait.",
+          "Comparing defaults compares two different promises. Redis answers before a job is on disk and PostgreSQL after, so the benchmark pairs the configurations by what they can lose in a crash.",
+        ],
+      },
+    },
+    {
       slug: "yimi-api",
       title: "Yimi API",
       kind: "Monorepo backend",
