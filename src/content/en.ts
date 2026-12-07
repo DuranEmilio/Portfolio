@@ -78,7 +78,7 @@ export const en: Content = {
           ],
         },
         {
-          date: "January 2027",
+          date: "January 2024",
           title: "Principal Frontend Engineer",
           description:
             "I lead a team of frontend developers on the Yimi POS project, working with React, Next.js and TypeScript.",

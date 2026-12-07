@@ -81,7 +81,7 @@ export const es: Content = {
           ],
         },
         {
-          date: "Enero 2027",
+          date: "Enero 2024",
           title: "Principal Frontend Engineer",
           description:
             "Lidero un equipo de desarrolladores frontend en el proyecto de Yimi-PDV. Trabajo con tecnologías como React, Next.js y TypeScript.",
