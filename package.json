@@ -1,17 +1,34 @@
 {
   "name": "portfolio",
+  "version": "1.0.0",
+  "description": "Personal portfolio of Emilio Duran: a static site generated with Bun, React and Tailwind CSS",
+  "author": "Emilio Duran",
+  "license": "MIT",
+  "repository": "github:DuranEmilio/Portfolio",
+  "private": true,
   "type": "module",
-  "version": "0.0.1",
+  "packageManager": "bun@1.4.4",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro"
+    "dev": "bun dev.ts",
+    "build": "bun build.tsx",
+    "export": "bun export.ts",
+    "typecheck": "bun check",
+    "format": "bun fmt"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/onest": "^5.2.9",
-    "@tailwindcss/vite": "^4.1.11",
-    "astro": "^5.10.2",
+    "bun-plugin-tailwind": "^0.1.2",
+    "react": "^19",
+    "react-dom": "^19",
     "tailwindcss": "^4.1.11"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
   }
 }

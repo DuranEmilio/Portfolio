@@ -1,1 +1,165 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+
+/* Latin subsets only, copied to dist/fonts by build.tsx. They are referenced by absolute
+   URL (and marked external in the build) because Bun inlines every font it can resolve
+   from CSS as base64. */
+@font-face {
+  font-family: "Onest Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/onest.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono.woff2") format("woff2-variations");
+}
+
+/* The whole palette: paper, ink and one accent. Muted tones are ink with opacity
+   (text-ink/70), so the markup needs no dark: variants. */
+@theme {
+  --font-sans: "Onest Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+}
+
+:root {
+  color-scheme: light;
+  --paper: oklch(0.975 0.008 85);
+  --ink: oklch(0.21 0.01 60);
+  --accent: oklch(0.55 0.2 33);
+}
+
+/* The dark palette is written twice: for the OS preference and for the toggle (data-theme
+   on <html>, set by client.ts). light-dark() would say it once, but Bun's production CSS
+   lowers it to a media query, which a toggle can't override. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: oklch(0.17 0.006 60);
+    --ink: oklch(0.93 0.012 85);
+    --accent: oklch(0.72 0.17 42);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: oklch(0.17 0.006 60);
+  --ink: oklch(0.93 0.012 85);
+  --accent: oklch(0.72 0.17 42);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 3.5rem; /* height of the sticky header */
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Motion. Everything lives behind no-preference, so reduced motion gets a still page. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+
+@keyframes step-dot {
+  0%,
+  12% {
+    background: var(--accent);
+    scale: 1.5;
+  }
+  20%,
+  100% {
+    background: transparent;
+    scale: 1;
+  }
+}
+
+@keyframes step-label {
+  0%,
+  12% {
+    color: var(--accent);
+  }
+  20%,
+  100% {
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Crossfade between pages (home ↔ case study, language switch) */
+  @view-transition {
+    navigation: auto;
+  }
+
+  /* Entrance on load; --i staggers siblings */
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  /* Entrance on scroll, where the browser supports scroll-driven animations */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 12rem;
+    }
+  }
+
+  /* The hero pipeline lights up one step at a time: --n steps, one second each.
+     Delays are negative so every step starts mid-cycle instead of waiting lit. */
+  .live .dot,
+  .live .label {
+    animation: step-dot calc(var(--n) * 1s) calc((var(--i) - var(--n)) * 1s)
+      infinite;
+  }
+
+  .live .label {
+    animation-name: step-label;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Print, and the CV exported to PDF: always the light palette, nothing animated */
+@media print {
+  :root {
+    color-scheme: light !important;
+    --paper: #fff !important;
+    --ink: oklch(0.21 0.01 60) !important;
+    --accent: oklch(0.55 0.2 33) !important;
+  }
+
+  body {
+    print-color-adjust: exact;
+  }
+
+  .rise,
+  .reveal {
+    animation: none !important;
+  }
+}
+
+@page {
+  size: letter;
+  margin: 12mm 14mm;
+}
