@@ -109,17 +109,18 @@ export const en: Content = {
         meta: [
           { label: "Role", value: "Design and implementation" },
           { label: "Period", value: "Dec 2026" },
-          { label: "Status", value: "Open source, v0.1" },
+          { label: "Status", value: "Open source, v0.2" },
         ],
         context: [
           "With a queue in Redis, saving a row and enqueueing its job are two writes to two systems. One can succeed and the other fail: a welcome email for a user that was rolled back, or a user that never gets one.",
-          "skip-locked keeps the jobs in the same PostgreSQL database as the data, so both are written in one transaction. It uses the PostgreSQL client built into Bun, which leaves the library with no dependencies and small enough to read: one file of about 400 lines.",
+          "skip-locked keeps the jobs in the same PostgreSQL database as the data, so both are written in one transaction. It uses the PostgreSQL client built into Bun, which leaves the library with no dependencies and small enough to read: one file of about 600 lines.",
         ],
         built: [
           "The library: transactional enqueue, retries with backoff, delayed jobs, crash recovery and graceful shutdown.",
+          "Version 0.2: priorities, deduplication keys, recurring jobs, bulk enqueue, retention of finished jobs and job counts by state. Its migrations upgrade a v0.1 database and keep its jobs.",
           "Tests that run against a real PostgreSQL, including two that kill a worker process with SIGKILL in the middle of a job.",
           "A chaos test: 6,000 jobs are enqueued, one in ten in a transaction that rolls back, while four worker processes run them and one is killed and replaced every 150 to 400 ms.",
-          "A check of the tests themselves: a script breaks the library in 15 ways, one at a time, and expects a test to fail each time.",
+          "A check of the tests themselves: a script breaks the library in 28 ways, one at a time, and expects a test to fail each time.",
           "A benchmark against BullMQ on Redis, with its method and its limits written down.",
         ],
         diagram: {
@@ -174,13 +175,14 @@ export const en: Content = {
         stats: [
           { value: "0", label: "Dependencies" },
           { value: "0", label: "Jobs lost in the chaos test" },
-          { value: "15/15", label: "Planted bugs caught" },
-          { value: "~14k", label: "Jobs per second" },
+          { value: "28/28", label: "Planted bugs caught" },
+          { value: "~30k", label: "Jobs per second" },
         ],
         statsNote:
-          "Measured in December 2026 on one laptop, with everything in Docker. The chaos test kills about 45 workers per run. BullMQ on Redis runs jobs about twice as fast with its defaults, and at the same rate when both write every job to disk first.",
+          "Measured in December 2026 on one laptop, with everything in Docker. The chaos test kills about 45 workers per run. BullMQ on Redis runs jobs at the same rate with its defaults and enqueues them about 7 times faster. When both write every job to disk first, skip-locked runs jobs about 3 times faster and enqueues them about 2.5 times slower.",
         learnings: [
           "The benchmark changed the design. The first run measured 5,810 jobs per second and showed the worker spending a query on every finished job. With that delete merged into the claim, the same phase measured about 14,000.",
+          "A fast query can depend on statistics the table does not have. On a new table PostgreSQL planned every claim as a sort of all the jobs that were due: 20,000 index entries read to claim 50. The claim now runs in a function that forbids sorting and reads about 100, and the same phase measures more than 30,000 jobs per second.",
           "A test proves nothing until it has been seen to fail. One planted bug, removing the wait between retries, passed the whole suite at first: the test checked that the job was retried, not when. It now measures the wait.",
           "Comparing defaults compares two different promises. Redis answers before a job is on disk and PostgreSQL after, so the benchmark pairs the configurations by what they can lose in a crash.",
         ],
