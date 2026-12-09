@@ -112,17 +112,18 @@ export const es: Content = {
         meta: [
           { label: "Rol", value: "Diseño e implementación" },
           { label: "Periodo", value: "Dic 2026" },
-          { label: "Estado", value: "Código abierto, v0.1" },
+          { label: "Estado", value: "Código abierto, v0.2" },
         ],
         context: [
           "Con una cola en Redis, guardar una fila y encolar su trabajo son dos escrituras en dos sistemas. Una puede salir bien y la otra fallar: un correo de bienvenida para un usuario cuya transacción se revirtió, o un usuario que nunca lo recibe.",
-          "skip-locked guarda los trabajos en la misma base de datos PostgreSQL que los datos, así que ambos se escriben en una sola transacción. Usa el cliente de PostgreSQL que viene con Bun, por lo que la librería no tiene dependencias y es lo bastante pequeña para leerse: un archivo de unas 400 líneas.",
+          "skip-locked guarda los trabajos en la misma base de datos PostgreSQL que los datos, así que ambos se escriben en una sola transacción. Usa el cliente de PostgreSQL que viene con Bun, por lo que la librería no tiene dependencias y es lo bastante pequeña para leerse: un archivo de unas 600 líneas.",
         ],
         built: [
           "La librería: encolado transaccional, reintentos con espera, trabajos programados, recuperación tras caídas y apagado ordenado.",
+          "La versión 0.2: prioridades, claves de deduplicación, trabajos recurrentes, encolado por lotes, retención de trabajos terminados y conteos por estado. Sus migraciones actualizan una base de datos de la v0.1 y conservan sus trabajos.",
           "Pruebas que corren contra un PostgreSQL real, entre ellas dos que matan un proceso worker con SIGKILL a mitad de un trabajo.",
           "Una prueba de caos: se encolan 6,000 trabajos, uno de cada diez en una transacción que se revierte, mientras cuatro procesos worker los ejecutan y uno es matado y reemplazado cada 150 a 400 ms.",
-          "Una revisión de las propias pruebas: un script rompe la librería de 15 maneras, una a la vez, y espera que alguna prueba falle en cada una.",
+          "Una revisión de las propias pruebas: un script rompe la librería de 28 maneras, una a la vez, y espera que alguna prueba falle en cada una.",
           "Un benchmark contra BullMQ sobre Redis, con su método y sus límites por escrito.",
         ],
         diagram: {
@@ -177,13 +178,14 @@ export const es: Content = {
         stats: [
           { value: "0", label: "Dependencias" },
           { value: "0", label: "Trabajos perdidos en la prueba de caos" },
-          { value: "15/15", label: "Fallos sembrados detectados" },
-          { value: "~14k", label: "Trabajos por segundo" },
+          { value: "28/28", label: "Fallos sembrados detectados" },
+          { value: "~30k", label: "Trabajos por segundo" },
         ],
         statsNote:
-          "Medido en diciembre de 2026 en una sola laptop, con todo en Docker. La prueba de caos mata unos 45 workers por corrida. BullMQ sobre Redis ejecuta trabajos cerca del doble de rápido con su configuración por defecto, y al mismo ritmo cuando ambos escriben cada trabajo a disco primero.",
+          "Medido en diciembre de 2026 en una sola laptop, con todo en Docker. La prueba de caos mata unos 45 workers por corrida. BullMQ sobre Redis ejecuta trabajos al mismo ritmo con su configuración por defecto y los encola unas 7 veces más rápido. Cuando ambos escriben cada trabajo a disco primero, skip-locked los ejecuta unas 3 veces más rápido y los encola unas 2.5 veces más lento.",
         learnings: [
           "El benchmark cambió el diseño. La primera corrida midió 5,810 trabajos por segundo y mostró que el worker gastaba una consulta por cada trabajo terminado. Con ese borrado unido a la reserva, la misma fase midió cerca de 14,000.",
+          "Una consulta rápida puede depender de estadísticas que la tabla no tiene. En una tabla nueva, PostgreSQL planeaba cada reserva como un ordenamiento de todos los trabajos pendientes: 20,000 entradas del índice leídas para tomar 50. La reserva ahora corre en una función que prohíbe ordenar y lee unas 100, y la misma fase mide más de 30,000 trabajos por segundo.",
           "Una prueba no demuestra nada hasta que se le ha visto fallar. Un fallo sembrado, quitar la espera entre reintentos, pasó toda la suite al principio: la prueba comprobaba que el trabajo se reintentaba, no cuándo. Ahora mide la espera.",
           "Comparar configuraciones por defecto es comparar dos promesas distintas. Redis responde antes de que el trabajo esté en disco y PostgreSQL después, así que el benchmark empareja las configuraciones según lo que pueden perder en una caída.",
         ],
