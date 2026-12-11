@@ -189,6 +189,106 @@ export const en: Content = {
       },
     },
     {
+      slug: "signed-and-delivered",
+      title: "signed-and-delivered",
+      kind: "Open-source service",
+      description:
+        "A service that delivers webhooks, for Bun and PostgreSQL. It sends a signed HTTP request to every URL a customer registered, keeps trying for about three days and records every attempt. Its queue is skip-locked, so the whole service is one process and one database, and the tests kill it in the middle of a request to prove that every delivery still ends.",
+      tags: ["Bun", "TypeScript", "PostgreSQL", "React", "Docker"],
+      repo: "https://github.com/DuranEmilio/signed-and-delivered",
+      image: {
+        src: "/projects/signed-and-delivered-panel.webp",
+        width: 1920,
+        height: 1080,
+        still: "/projects/signed-and-delivered-panel-still.webp",
+        caption:
+          "The panel while one endpoint takes a message and another answers 503 twice, until the message is sent again by hand.",
+      },
+      caseStudy: {
+        lead: "A service that delivers webhooks: it signs every request, keeps trying for about three days and records every attempt, in one Bun process and one PostgreSQL database.",
+        meta: [
+          { label: "Role", value: "Design and implementation" },
+          { label: "Period", value: "Dec 2026" },
+          { label: "Status", value: "Open source, v0.1" },
+        ],
+        context: [
+          "A webhook is an HTTP request to a server that someone else runs. That server can be down, slow or gone, and it has to know that the request really comes from you. Sending webhooks well means signatures, retries that last for days and a record of every attempt.",
+          "signed-and-delivered does that work as a separate service. A backend tells it that something happened to one of its customers, and it delivers the event to every URL that customer registered. The queue is skip-locked, my own library, which lives in the service's PostgreSQL database, so a message and its deliveries are written in one transaction and there is no Redis to run.",
+        ],
+        built: [
+          "The specification, written before the code: what the service promises, what it does not promise and how each promise is tested.",
+          "The service: an HTTP API for applications, endpoints and messages, and the workers that deliver them, in about 1,200 lines of TypeScript.",
+          "Signatures that follow Standard Webhooks. For 24 hours after a secret is rotated, every request carries the new signature and the old one.",
+          "Retries on a schedule of 10 attempts in a little over 75 hours that honors retry-after. An endpoint that answers 410, or that fails a whole schedule without one success, is disabled.",
+          "A guard against requests to private addresses, whatever a webhook URL says or resolves to.",
+          "A panel in React, served by the same process, to read every attempt and to send a message again.",
+          "Tests against a real PostgreSQL and real HTTP servers, a chaos test, and a script that breaks the service in 53 ways, one at a time, and expects a test to fail each time.",
+        ],
+        diagram: {
+          kind: "flow",
+          caption:
+            "The life of a message, from the API call to an attempt on record.",
+          steps: [
+            {
+              label: "Message",
+              note: "One transaction stores the message, a delivery for each endpoint that wants its type, and a job for each delivery",
+            },
+            {
+              label: "Job",
+              note: "PostgreSQL wakes the workers at commit. The job only tells one of them to look at that delivery now",
+            },
+            {
+              label: "Resolve",
+              note: "The name is resolved and every address is checked. If one is private, nothing is sent",
+            },
+            {
+              label: "Sign",
+              note: "HMAC-SHA256 over the id, the timestamp and the exact bytes of the body",
+            },
+            {
+              label: "Send",
+              note: "To the address that was checked, with the name in Host and in the TLS handshake. 15 seconds in all",
+            },
+            {
+              label: "Record",
+              note: "One transaction writes the attempt, and ends the delivery or enqueues the next attempt",
+            },
+          ],
+        },
+        decisions: [
+          {
+            title: "The table is the truth, a job is a wake-up call",
+            body: "The state of a delivery is a row in a table. A job in the queue only tells a worker to look at that delivery now: one that arrives twice or late finds nothing to do, and one that never arrives is noticed and its attempt recorded as lost.",
+          },
+          {
+            title: "Connect to the address that was checked",
+            body: "A webhook URL is written by someone else, and the request leaves from inside the network. The service resolves the name, refuses it when any of its addresses is not public, and connects to the address it checked. The name is not resolved a second time, so it cannot give a different answer between the check and the connection.",
+          },
+          {
+            title: "No transaction while a request is on its way",
+            body: "An endpoint can take 15 seconds to answer, and during that time the worker holds no transaction and no database connection. Recording the attempt and enqueueing the next one are a single transaction afterwards. A worker that is killed before that transaction leaves nothing written, and the job runs again.",
+          },
+          {
+            title: "A standard, checked with someone else's code",
+            body: "Requests are signed as Standard Webhooks describes, so a receiver verifies them with a library that already exists for its language. The tests do the same: every request a test server receives is verified with the reference library, not with code from this project.",
+          },
+        ],
+        stats: [
+          { value: "11", label: "Promises, each with a test" },
+          { value: "0", label: "Deliveries lost in the chaos test" },
+          { value: "53/53", label: "Planted bugs caught" },
+          { value: "~75 h", label: "Of retries before giving up" },
+        ],
+        statsNote:
+          "Counted and measured in December 2026 on one laptop, with PostgreSQL in Docker. The chaos test sends 4,000 messages to three endpoints that fail three requests in ten, while three processes of the service run and one is killed and replaced every 150 to 400 ms. A typical run kills about 65 processes and makes about 17,600 requests for its 12,000 deliveries, and every request carries a valid signature.",
+        learnings: [
+          "Writing the specification first put the hard questions at the start. One of them was whether Bun checks a certificate against the name when the URL holds an address. A test with a certificate authority of its own answered it: the name on the certificate gets a 200, and any other name is refused.",
+          "Building on my own library showed what it lacks. skip-locked gives its backoff function the number of the attempt and not the error, so the queue cannot wait for a retry-after by itself. That is why each attempt is a job of its own here.",
+          "The retries of a queue and the retries of a delivery are different things. The queue gives every job five attempts for what is not the endpoint's fault, such as a killed process. A job that uses them up is a wake-up call that was lost, so a job that runs every minute finds it, records the attempt as failed, and the delivery goes on with its schedule.",
+        ],
+      },
+    },
+    {
       slug: "yimi-api",
       title: "Yimi API",
       kind: "Monorepo backend",

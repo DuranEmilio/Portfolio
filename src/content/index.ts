@@ -35,6 +35,8 @@ export type CaseStudy = {
 
 // A project with a case study shows its diagram and numbers; the others show a screenshot
 // (image + link to the live site) or a panel of facts.
+// A case study with an image shows it under its header, with `caption` below. `still` is
+// what an animated image is replaced with for people who ask for reduced motion.
 // Only a project with `repo` links to its source code: the others are private.
 export type Project = {
   slug: string;
@@ -43,7 +45,13 @@ export type Project = {
   description: string;
   tags: string[];
   repo?: string;
-  image?: { src: string; width: number; height: number };
+  image?: {
+    src: string;
+    width: number;
+    height: number;
+    still?: string;
+    caption?: string;
+  };
   facts?: string[];
   link?: string;
   caseStudy?: CaseStudy;

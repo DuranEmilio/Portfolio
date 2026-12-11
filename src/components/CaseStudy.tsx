@@ -98,6 +98,33 @@ export default function CaseStudy({
           </dl>
         </header>
 
+        {project.image && (
+          <figure className="reveal pb-12 md:pb-16">
+            <picture>
+              {project.image.still && (
+                <source
+                  media="(prefers-reduced-motion: reduce)"
+                  srcSet={project.image.still}
+                />
+              )}
+              <img
+                className="w-full rounded-xl border border-ink/10"
+                src={project.image.src}
+                width={project.image.width}
+                height={project.image.height}
+                alt={`${project.title}: ${project.kind}`}
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+            {project.image.caption && (
+              <figcaption className="mt-4 font-mono text-xs text-ink/60">
+                {project.image.caption}
+              </figcaption>
+            )}
+          </figure>
+        )}
+
         <Block index="01" title={s.context}>
           <div className="grid max-w-2xl gap-5 text-lg text-pretty text-ink/70 md:text-xl">
             {study.context.map((paragraph) => (
