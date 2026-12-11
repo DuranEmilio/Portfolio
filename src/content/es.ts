@@ -192,6 +192,106 @@ export const es: Content = {
       },
     },
     {
+      slug: "signed-and-delivered",
+      title: "signed-and-delivered",
+      kind: "Servicio de código abierto",
+      description:
+        "Un servicio que entrega webhooks, para Bun y PostgreSQL. Envía una petición HTTP firmada a cada URL que un cliente registró, sigue intentando durante unos tres días y registra cada intento. Su cola es skip-locked, así que todo el servicio es un proceso y una base de datos, y las pruebas lo matan a mitad de una petición para comprobar que cada entrega termina de todos modos.",
+      tags: ["Bun", "TypeScript", "PostgreSQL", "React", "Docker"],
+      repo: "https://github.com/DuranEmilio/signed-and-delivered",
+      image: {
+        src: "/projects/signed-and-delivered-panel.webp",
+        width: 1920,
+        height: 1080,
+        still: "/projects/signed-and-delivered-panel-still.webp",
+        caption:
+          "El panel mientras un endpoint recibe un mensaje y otro responde 503 dos veces, hasta que el mensaje se reenvía a mano.",
+      },
+      caseStudy: {
+        lead: "Un servicio que entrega webhooks: firma cada petición, sigue intentando durante unos tres días y registra cada intento, en un solo proceso de Bun y una sola base de datos PostgreSQL.",
+        meta: [
+          { label: "Rol", value: "Diseño e implementación" },
+          { label: "Periodo", value: "Dic 2026" },
+          { label: "Estado", value: "Código abierto, v0.1" },
+        ],
+        context: [
+          "Un webhook es una petición HTTP a un servidor que opera alguien más. Ese servidor puede estar caído, lento o ya no existir, y necesita saber que la petición de verdad viene de ti. Enviar webhooks bien implica firmas, reintentos que duran días y un registro de cada intento.",
+          "signed-and-delivered hace ese trabajo como un servicio aparte. Un backend le avisa que algo le pasó a uno de sus clientes, y el servicio entrega el evento a cada URL que ese cliente registró. La cola es skip-locked, mi propia librería, que vive en la base de datos PostgreSQL del servicio, así que un mensaje y sus entregas se escriben en una sola transacción y no hay un Redis que operar.",
+        ],
+        built: [
+          "La especificación, escrita antes que el código: qué promete el servicio, qué no promete y cómo se prueba cada promesa.",
+          "El servicio: una API HTTP para aplicaciones, endpoints y mensajes, y los workers que los entregan, en unas 1,200 líneas de TypeScript.",
+          "Firmas que siguen Standard Webhooks. Durante las 24 horas posteriores a la rotación de un secreto, cada petición lleva la firma nueva y la anterior.",
+          "Reintentos con un calendario de 10 intentos en poco más de 75 horas que respeta retry-after. Un endpoint que responde 410, o que falla un calendario completo sin un solo éxito, queda deshabilitado.",
+          "Una protección contra peticiones a direcciones privadas, sin importar lo que la URL de un webhook diga o a dónde resuelva.",
+          "Un panel en React, servido por el mismo proceso, para leer cada intento y reenviar un mensaje.",
+          "Pruebas contra un PostgreSQL real y servidores HTTP reales, una prueba de caos y un script que rompe el servicio de 53 maneras, una a la vez, y espera que alguna prueba falle en cada una.",
+        ],
+        diagram: {
+          kind: "flow",
+          caption:
+            "La vida de un mensaje, de la llamada a la API a un intento registrado.",
+          steps: [
+            {
+              label: "Mensaje",
+              note: "Una transacción guarda el mensaje, una entrega por cada endpoint que quiere su tipo y un trabajo por cada entrega",
+            },
+            {
+              label: "Trabajo",
+              note: "PostgreSQL despierta a los workers al hacer commit. El trabajo solo le dice a uno de ellos que revise esa entrega ahora",
+            },
+            {
+              label: "Resolución",
+              note: "Se resuelve el nombre y se revisa cada dirección. Si alguna es privada, no se envía nada",
+            },
+            {
+              label: "Firma",
+              note: "HMAC-SHA256 sobre el id, la marca de tiempo y los bytes exactos del cuerpo",
+            },
+            {
+              label: "Envío",
+              note: "A la dirección que se revisó, con el nombre en Host y en el handshake de TLS. 15 segundos en total",
+            },
+            {
+              label: "Registro",
+              note: "Una transacción escribe el intento, y termina la entrega o encola el siguiente intento",
+            },
+          ],
+        },
+        decisions: [
+          {
+            title: "La tabla es la verdad, un trabajo es un aviso",
+            body: "El estado de una entrega es una fila en una tabla. Un trabajo en la cola solo le dice a un worker que revise esa entrega ahora: uno que llega dos veces o tarde no encuentra nada que hacer, y uno que nunca llega se detecta y su intento se registra como perdido.",
+          },
+          {
+            title: "Conectar a la dirección que se revisó",
+            body: "La URL de un webhook la escribe alguien más, y la petición sale desde dentro de la red. El servicio resuelve el nombre, lo rechaza si alguna de sus direcciones no es pública y se conecta a la dirección que revisó. El nombre no se resuelve una segunda vez, así que no puede dar otra respuesta entre la revisión y la conexión.",
+          },
+          {
+            title: "Ninguna transacción mientras una petición está en camino",
+            body: "Un endpoint puede tardar 15 segundos en responder, y durante ese tiempo el worker no mantiene ninguna transacción ni ninguna conexión a la base de datos. Registrar el intento y encolar el siguiente son una sola transacción al final. Un worker que muere antes de esa transacción no deja nada escrito, y el trabajo vuelve a correr.",
+          },
+          {
+            title: "Un estándar, revisado con código ajeno",
+            body: "Las peticiones se firman como describe Standard Webhooks, así que quien las recibe las verifica con una librería que ya existe para su lenguaje. Las pruebas hacen lo mismo: cada petición que recibe un servidor de prueba se verifica con la librería de referencia, no con código de este proyecto.",
+          },
+        ],
+        stats: [
+          { value: "11", label: "Promesas, cada una con su prueba" },
+          { value: "0", label: "Entregas perdidas en la prueba de caos" },
+          { value: "53/53", label: "Fallos sembrados detectados" },
+          { value: "~75 h", label: "De reintentos antes de rendirse" },
+        ],
+        statsNote:
+          "Contado y medido en diciembre de 2026 en una sola laptop, con PostgreSQL en Docker. La prueba de caos envía 4,000 mensajes a tres endpoints que fallan tres de cada diez peticiones, mientras corren tres procesos del servicio y uno es matado y reemplazado cada 150 a 400 ms. Una corrida típica mata unos 65 procesos y hace unas 17,600 peticiones para sus 12,000 entregas, y cada petición lleva una firma válida.",
+        learnings: [
+          "Escribir primero la especificación puso las preguntas difíciles al principio. Una era si Bun comprueba un certificado contra el nombre cuando la URL lleva una dirección. Una prueba con su propia autoridad certificadora la respondió: el nombre del certificado recibe un 200, y cualquier otro nombre es rechazado.",
+          "Construir sobre mi propia librería mostró lo que le falta. skip-locked le da a su función de espera el número del intento y no el error, así que la cola no puede esperar un retry-after por sí sola. Por eso aquí cada intento es un trabajo aparte.",
+          "Los reintentos de una cola y los de una entrega son cosas distintas. La cola le da a cada trabajo cinco intentos para lo que no es culpa del endpoint, como un proceso que fue matado. Un trabajo que los agota es un aviso que se perdió, así que un trabajo que corre cada minuto lo encuentra, registra el intento como fallido, y la entrega sigue con su calendario.",
+        ],
+      },
+    },
+    {
       slug: "yimi-api",
       title: "Yimi API",
       kind: "Backend en monorepo",
