@@ -104,6 +104,7 @@ export const en: Content = {
         "A job queue for Bun that lives in the application's PostgreSQL database, with no Redis and no dependencies. A job is enqueued in the same transaction as the data it belongs to, and the tests kill worker processes in the middle of a job to prove that none is lost.",
       tags: ["Bun", "TypeScript", "PostgreSQL", "GitHub Actions"],
       repo: "https://github.com/DuranEmilio/skip-locked",
+      npm: "https://www.npmjs.com/package/skip-locked",
       caseStudy: {
         lead: "A job queue for Bun that lives in your PostgreSQL database: no Redis, no dependencies, and tests that kill workers in the middle of a job to prove that none is lost.",
         meta: [

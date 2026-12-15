@@ -7,6 +7,7 @@ import {
   site,
 } from "../content";
 import GitHub from "../icons/GitHub";
+import Link from "../icons/Link";
 import Diagram from "./Diagram";
 import Layout from "./Layout";
 import Pill from "./Pill";
@@ -75,11 +76,17 @@ export default function CaseStudy({
             </p>
             <Tags tags={project.tags} />
             {project.repo && (
-              <div className="mt-8 flex">
+              <div className="mt-8 flex flex-wrap gap-3">
                 <Pill href={project.repo} primary>
                   <GitHub className="size-4" />
                   {project.repo.replace("https://", "")}
                 </Pill>
+                {project.npm && (
+                  <Pill href={project.npm}>
+                    <Link className="size-4" />
+                    {project.npm.replace("https://www.", "")}
+                  </Pill>
+                )}
               </div>
             )}
           </div>
