@@ -107,6 +107,7 @@ export const es: Content = {
         "Una cola de trabajos para Bun que vive en la base de datos PostgreSQL de la aplicación, sin Redis y sin dependencias. Un trabajo se encola en la misma transacción que los datos a los que pertenece, y las pruebas matan procesos worker a mitad de un trabajo para comprobar que ninguno se pierde.",
       tags: ["Bun", "TypeScript", "PostgreSQL", "GitHub Actions"],
       repo: "https://github.com/DuranEmilio/skip-locked",
+      npm: "https://www.npmjs.com/package/skip-locked",
       caseStudy: {
         lead: "Una cola de trabajos para Bun que vive en tu base de datos PostgreSQL: sin Redis, sin dependencias y con pruebas que matan workers a mitad de un trabajo para comprobar que ninguno se pierde.",
         meta: [
