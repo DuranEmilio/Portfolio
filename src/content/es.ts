@@ -293,6 +293,104 @@ export const es: Content = {
       },
     },
     {
+      slug: "same-page",
+      title: "same-page",
+      kind: "Aplicación de código abierto",
+      description:
+        "Un tablero kanban que sigue funcionando sin conexión, para Bun y PostgreSQL. Un cambio se guarda en el dispositivo antes de mostrarse y llega al servidor cuando vuelve la red. El navegador y el servidor corren el mismo código para cada cambio, y las pruebas matan servidores, tiran peticiones y cierran pestañas para comprobar que ningún cambio se pierde ni se aplica dos veces.",
+      tags: ["Bun", "TypeScript", "PostgreSQL", "React", "IndexedDB"],
+      repo: "https://github.com/DuranEmilio/same-page",
+      caseStudy: {
+        lead: "Un tablero kanban que sigue funcionando sin conexión: cada cambio se guarda en el dispositivo antes de mostrarse, y el servidor, un proceso de Bun con PostgreSQL, decide qué se queda.",
+        meta: [
+          { label: "Rol", value: "Diseño e implementación" },
+          { label: "Periodo", value: "Dic 2026" },
+          { label: "Estado", value: "Código abierto, v0.1" },
+        ],
+        context: [
+          "Una aplicación que funciona sin conexión tiene que decir qué pasa con un cambio hecho en un avión: dónde espera, qué pasa cuando llega dos veces y quién gana cuando alguien más cambió la misma tarjeta mientras tanto. Motores de sincronización como Zero lo resuelven con un servicio propio que mantiene una réplica de la base de datos.",
+          "same-page es una versión pequeña del mismo modelo, lo bastante corta para leerse. El tablero es el ejemplo y lo importante es la sincronización debajo: el navegador guarda su copia en IndexedDB, el servidor guarda la verdad en cuatro tablas de PostgreSQL, y no hay slot de replicación ni otro servicio además del proceso de la aplicación.",
+        ],
+        built: [
+          "La especificación, escrita antes que el código: nueve promesas, lo que la aplicación no promete y cómo se prueba cada promesa. Cambió junto con el código cada vez que el código demostró que estaba mal.",
+          "La sincronización: mutadores que el navegador y el servidor corren con el mismo código, push y pull con el último id de mutación de cada cliente, y eventos del servidor que despierta LISTEN/NOTIFY. Unas 1,400 líneas de TypeScript con el servidor y el service worker.",
+          "El tablero en React y CSS plano, unas 800 líneas: columnas y tarjetas que se agregan, editan, mueven y borran arrastrando o con el teclado, también sin conexión.",
+          "Un service worker que abre la aplicación sin red después de la primera visita, y un BroadcastChannel y un Web Lock para que dos pestañas vean los cambios de la otra y no envíen los mismos.",
+          "Pruebas contra un PostgreSQL real, y en Chrome sin ventana para lo que necesita un navegador: un tablero editado con el servidor caído, su pestaña cerrada y abierta de nuevo sin red, y sus cambios en el servidor en cuanto vuelve.",
+          "Una prueba de caos, y un script que rompe la aplicación de 37 maneras, una a la vez, y espera que alguna prueba falle en cada una.",
+        ],
+        diagram: {
+          kind: "flow",
+          caption: "La vida de un cambio, de una tecla a todas las pantallas.",
+          steps: [
+            {
+              label: "Mutador",
+              note: "La pestaña aplica la mutación a su copia. Si ahí se rechaza, no se guarda nada y se le avisa a la persona",
+            },
+            {
+              label: "IndexedDB",
+              note: "Una transacción guarda la mutación con el siguiente id del cliente. Solo entonces se muestra el cambio, y las otras pestañas se enteran",
+            },
+            {
+              label: "Push",
+              note: "Las mutaciones pendientes van al servidor en orden. Un Web Lock evita que dos pestañas envíen las mismas",
+            },
+            {
+              label: "Aplicar",
+              note: "Una transacción sube la versión del tablero, lo que lo bloquea, salta lo que ya se aplicó y corre los mismos mutadores sobre los datos del servidor",
+            },
+            {
+              label: "NOTIFY",
+              note: "Cada proceso del servidor escucha la versión nueva y la pasa a los flujos de eventos del tablero",
+            },
+            {
+              label: "Pull",
+              note: "Cada pestaña trae lo que cambió desde su versión, quita las mutaciones que terminaron y corre el resto encima",
+            },
+          ],
+        },
+        decisions: [
+          {
+            title: "Un cambio es una función que corre dos veces",
+            body: "Una mutación es un nombre y sus argumentos, no las filas que cambia. El navegador corre su mutador para mostrar el cambio al instante, y el servidor corre el mismo código sobre sus propios datos, así que una tarjeta movida queda después de la tarjeta que eligió la persona aunque las posiciones hayan cambiado mientras tanto. El resultado del servidor es el que se queda.",
+          },
+          {
+            title: "Guardado antes de mostrarse",
+            body: "Un cambio aparece solo cuando termina la transacción de IndexedDB que lo guarda. Cerrar la pestaña, recargar o perder la red después de eso no pierde nada, y el estado siempre dice cuántos cambios están esperando.",
+          },
+          {
+            title: "La versión del tablero es su candado",
+            body: "Un push empieza sumando uno a la versión del tablero, lo que bloquea su fila, así que las versiones de un tablero se confirman en orden. Sin eso, un push podría tomar la versión 10 y confirmarse después de otro que tomó la 11, y una pestaña que hizo pull entre ambos nunca recibiría la versión 10. Una prueba falla si se quita el candado.",
+          },
+          {
+            title: "Ningún reloj decide nada",
+            body: "Cuando dos personas cambian el mismo campo, gana el cambio que el servidor aplica al último, el campo completo: los caracteres no se mezclan, como hacen los CRDT como Yjs. Al último significa el orden de las transacciones del servidor, no los relojes de los dispositivos.",
+          },
+        ],
+        stats: [
+          { value: "9", label: "Promesas, cada una con su prueba" },
+          {
+            value: "0",
+            label:
+              "Cambios perdidos o aplicados dos veces en la prueba de caos",
+          },
+          { value: "37/37", label: "Fallos sembrados detectados" },
+          {
+            value: "~3 ms",
+            label: "Mediana de un push en un tablero de 2,000 filas",
+          },
+        ],
+        statsNote:
+          "Contado y medido en diciembre de 2026. En CI, la prueba de caos pone a 50 clientes a hacer 5,000 cambios en un tablero contra dos procesos del servidor, mientras se matan unas dos docenas de servidores, se tiran miles de peticiones, se pierden cientos de respuestas y los clientes se quedan sin red y vuelven a abrir sus pestañas. Cada cambio termina aplicado o rechazado una sola vez, y cada pantalla termina mostrando la tabla. Los tiempos son de una laptop con un Apple M2 y 1,995 filas en un tablero: un push de un cambio tarda 2.8 ms (5.4 ms en el p95) y un pull del tablero completo 3.3 ms.",
+        learnings: [
+          "Una prueba de caos encuentra lo que una lectura cuidadosa no. El ciclo de sincronización quitaba su marca de ocupado un microtask después de que terminaba un push, así que un push pedido en ese hueco se perdía hasta el siguiente cambio. La prueba lo había escondido al decirles a todos los clientes al final que la red había vuelto, lo que arrancaba un push de todos modos. Sin ese empujón, falló.",
+          "Los ids vienen del cliente, para que una tarjeta hecha sin conexión ya tenga el suyo. Hasta que los mutadores revisaron su forma, se podía crear una columna con el id de la fila que guarda el título del tablero y sobrescribirlo. La especificación ganó un rechazo para eso.",
+          "Una prueba sin conexión puede pasar por la razón equivocada. Chrome podía abrir la aplicación sin red desde su caché HTTP, que puede vaciar en cualquier momento. La prueba ahora vacía esa caché primero, así que solo cuenta lo que guarda el service worker.",
+          "El navegador decide cuánto dura guardado. Safari 26.5 corrió el tablero sin conexión, entre pestañas cerradas y en dos pestañas a la vez, pero no le dio al sitio almacenamiento persistente cuando la aplicación lo pidió. Un cambio pendiente dura lo que el navegador conserve los datos del sitio, y la especificación lo dice en vez de prometer más.",
+        ],
+      },
+    },
+    {
       slug: "yimi-api",
       title: "Yimi API",
       kind: "Backend en monorepo",

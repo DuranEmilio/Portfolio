@@ -290,6 +290,100 @@ export const en: Content = {
       },
     },
     {
+      slug: "same-page",
+      title: "same-page",
+      kind: "Open-source app",
+      description:
+        "A kanban board that keeps working without a connection, for Bun and PostgreSQL. An edit is saved on the device before it shows and reaches the server when the network comes back. The browser and the server run the same code for every edit, and the tests kill servers, drop requests and close tabs to prove that no edit is lost or applied twice.",
+      tags: ["Bun", "TypeScript", "PostgreSQL", "React", "IndexedDB"],
+      repo: "https://github.com/DuranEmilio/same-page",
+      caseStudy: {
+        lead: "A kanban board that keeps working offline: every edit is saved on the device before it shows, and the server, one Bun process with PostgreSQL, decides what stays.",
+        meta: [
+          { label: "Role", value: "Design and implementation" },
+          { label: "Period", value: "Dec 2026" },
+          { label: "Status", value: "Open source, v0.1" },
+        ],
+        context: [
+          "An app that works offline has to say what happens to an edit made on a plane: where it waits, what happens when it arrives twice, and who wins when someone else changed the same card meanwhile. Sync engines such as Zero answer that with a service of their own that keeps a replica of the database.",
+          "same-page is a small version of the same model, short enough to read. The board is the example and the sync under it is the point: the browser keeps its copy in IndexedDB, the server keeps the truth in four PostgreSQL tables, and there is no replication slot and no service besides the app's own process.",
+        ],
+        built: [
+          "The specification, written before the code: nine promises, what the app does not promise and how each promise is tested. It changed with the code wherever the code proved it wrong.",
+          "The sync: mutators that the browser and the server run with the same code, push and pull with a last mutation id per client, and server-sent events woken by LISTEN/NOTIFY. About 1,400 lines of TypeScript with the server and the service worker.",
+          "The board in React and plain CSS, about 800 lines: columns and cards added, edited, moved and deleted by dragging or from the keyboard, also offline.",
+          "A service worker that opens the app with no network after the first visit, and a BroadcastChannel and a Web Lock so that two tabs show each other's edits and do not push the same ones.",
+          "Tests against a real PostgreSQL, and in headless Chrome for what needs a browser: a board edited with the server down, its tab closed and opened again offline, and its edits on the server once it is back.",
+          "A chaos test, and a script that breaks the app in 37 ways, one at a time, and expects a test to fail each time.",
+        ],
+        diagram: {
+          kind: "flow",
+          caption: "The life of an edit, from a key press to every screen.",
+          steps: [
+            {
+              label: "Mutator",
+              note: "The tab runs the mutation on its copy. If it is rejected there, nothing is stored and the person is told",
+            },
+            {
+              label: "IndexedDB",
+              note: "One transaction stores the mutation with the client's next id. Only then the edit shows, and other tabs hear of it",
+            },
+            {
+              label: "Push",
+              note: "Pending mutations go to the server in order. A Web Lock keeps two tabs from sending the same ones",
+            },
+            {
+              label: "Apply",
+              note: "One transaction raises the board's version, which locks it, skips what was already applied and runs the same mutators on the server's data",
+            },
+            {
+              label: "NOTIFY",
+              note: "Every server process hears the new version and passes it to the board's event streams",
+            },
+            {
+              label: "Pull",
+              note: "Each tab fetches what changed since its version, drops the mutations that ended and runs the rest on top",
+            },
+          ],
+        },
+        decisions: [
+          {
+            title: "An edit is a function that runs twice",
+            body: "A mutation is a name and its arguments, not the rows it changes. The browser runs its mutator to show the edit at once, and the server runs the same code on its own data, so a moved card lands after the card the person chose even when positions changed meanwhile. The server's result is the one that stays.",
+          },
+          {
+            title: "Saved before it is shown",
+            body: "An edit appears only after the IndexedDB transaction that stores it completes. Closing the tab, reloading or losing the network after that loses nothing, and the status always says how many edits are waiting.",
+          },
+          {
+            title: "The board's version is its lock",
+            body: "A push starts by adding one to the board's version, which locks the board's row, so the versions of one board commit in order. Without it, a push could take version 10 and commit after one that took 11, and a tab that pulled in between would never get version 10. A test fails when the lock is removed.",
+          },
+          {
+            title: "No clock decides anything",
+            body: "When two people change the same field, the edit the server applies last wins, the whole field: characters are not merged, as CRDTs such as Yjs do. Last means the order of the server's transactions, not the clocks of the devices.",
+          },
+        ],
+        stats: [
+          { value: "9", label: "Promises, each with a test" },
+          {
+            value: "0",
+            label: "Edits lost or applied twice in the chaos test",
+          },
+          { value: "37/37", label: "Planted bugs caught" },
+          { value: "~3 ms", label: "Median push on a 2,000-row board" },
+        ],
+        statsNote:
+          "Counted and measured in December 2026. In CI, the chaos test has 50 clients make 5,000 edits on one board against two server processes, while about two dozen servers are killed, thousands of requests are dropped, hundreds of answers are lost and clients go offline and reopen their tabs. Every edit ends applied or rejected once, and every screen ends showing the table. The timings are from a laptop with an Apple M2 and 1,995 rows on a board: a push of one edit takes 2.8 ms (5.4 ms at p95) and a pull of the whole board 3.3 ms.",
+        learnings: [
+          "A chaos test finds what a careful reading does not. The sync loop cleared its busy mark a microtask after a push ended, so a push asked for in that gap was dropped until the next edit. The test had hidden it by telling every client at the end that the network was back, which started a push anyway. Without that nudge, it failed.",
+          "Ids come from the client, so that a card made offline already has one. Until the mutators checked their form, a column could be created with the id of the row that holds the board's title and overwrite it. The specification gained a rejection for it.",
+          "An offline test can pass for the wrong reason. Chrome could open the app with no network from its HTTP cache, which it may empty at any time. The test now empties that cache first, so only what the service worker keeps counts.",
+          "The browser decides how long saved lasts. Safari 26.5 ran the board offline, across closed tabs and in two tabs at once, but did not grant the site persistent storage when the app asked for it. A pending edit lasts as long as the browser keeps the site's data, and the specification says so instead of promising more.",
+        ],
+      },
+    },
+    {
       slug: "yimi-api",
       title: "Yimi API",
       kind: "Monorepo backend",
